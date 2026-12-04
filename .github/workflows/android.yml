@@ -21,21 +21,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1) This repo (contains only this workflow)
-      - uses: actions/checkout@v4
-        with:
-          path: ours
-
-      # 2) Original source of the mod, pinned to the commit we recreated from
+      # Original mod source, pinned to the commit we recreated from (at repo root, as the Geode action expects)
       - uses: actions/checkout@v4
         with:
           repository: iArtie/RandomPortals
           ref: 8bd4234525a378d1594b44d790f61d4eef86e7d8
-          path: mod
 
-      # 3) Retarget mod.json to GD 2.2091 / Geode 6.1.0 (the only change)
+      # Retarget mod.json to GD 2.2091 / Geode 6.1.0 (the only change)
       - name: Retarget mod.json
-        working-directory: mod
         run: |
           python3 - <<'EOF'
           import json, collections
@@ -46,14 +39,12 @@ jobs:
               d["gd"][k] = "2.2091"
           open(p, "w", encoding="utf-8", newline="\n").write(json.dumps(d, indent="\t", ensure_ascii=False) + "\n")
           EOF
-          cat mod.json | head -8
+          head -8 mod.json
 
-      # 4) Build the Android binaries with the official Geode action
       - uses: geode-sdk/build-geode-mod@main
         with:
           target: ${{ matrix.config.target }}
           combine: true
-          working-directory: mod
 
   package:
     name: Package builds
