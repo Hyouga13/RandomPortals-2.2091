@@ -27,7 +27,16 @@ jobs:
           repository: iArtie/RandomPortals
           ref: 8bd4234525a378d1594b44d790f61d4eef86e7d8
 
-      # Retarget mod.json to GD 2.2091 / Geode 6.1.0 (the only change)
+      # This repo: contains the patched files
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+
+      # Apply the Geode 6 patch to LoadingLayer.cpp
+      - name: Apply patches
+        run: cp ours/patches/LoadingLayer.cpp src/hooks/LoadingLayer.cpp
+
+      # Retarget mod.json to GD 2.2091 / Geode 6.1.0
       - name: Retarget mod.json
         run: |
           python3 - <<'EOF'
