@@ -1,0 +1,70 @@
+name: Build Android (GD 2.2091)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - name: Android32
+            target: Android32
+          - name: Android64
+            target: Android64
+
+    name: ${{ matrix.config.name }}
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1) This repo (contains only this workflow)
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+
+      # 2) Original source of the mod, pinned to the commit we recreated from
+      - uses: actions/checkout@v4
+        with:
+          repository: iArtie/RandomPortals
+          ref: 8bd4234525a378d1594b44d790f61d4eef86e7d8
+          path: mod
+
+      # 3) Retarget mod.json to GD 2.2091 / Geode 6.1.0 (the only change)
+      - name: Retarget mod.json
+        working-directory: mod
+        run: |
+          python3 - <<'EOF'
+          import json, collections
+          p = "mod.json"
+          d = json.loads(open(p, encoding="utf-8-sig").read(), object_pairs_hook=collections.OrderedDict)
+          d["geode"] = "6.1.0"
+          for k in ("win", "android", "mac", "ios"):
+              d["gd"][k] = "2.2091"
+          open(p, "w", encoding="utf-8", newline="\n").write(json.dumps(d, indent="\t", ensure_ascii=False) + "\n")
+          EOF
+          cat mod.json | head -8
+
+      # 4) Build the Android binaries with the official Geode action
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          target: ${{ matrix.config.target }}
+          combine: true
+          working-directory: mod
+
+  package:
+    name: Package builds
+    runs-on: ubuntu-latest
+    needs: ['build']
+
+    steps:
+      - uses: geode-sdk/build-geode-mod/combine@main
+        id: build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android Build Output
+          path: ${{ steps.build.outputs.build-output }}
