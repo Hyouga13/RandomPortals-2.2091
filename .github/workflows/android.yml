@@ -1,4 +1,4 @@
-name: Build Android (GD 2.2091)
+name: Build Geode Mod (GD 2.2091, Windows + Android)
 
 on:
   workflow_dispatch:
@@ -12,13 +12,25 @@ jobs:
       fail-fast: false
       matrix:
         config:
+          - name: Windows
+            os: windows-latest
+            build-config: RelWithDebInfo
           - name: Android32
+            os: ubuntu-latest
             target: Android32
+            build-config: Release
           - name: Android64
+            os: ubuntu-latest
             target: Android64
+            build-config: Release
 
     name: ${{ matrix.config.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.config.os }}
+
+    # bash everywhere so the same scripts run on Linux and Windows (Git Bash)
+    defaults:
+      run:
+        shell: bash
 
     steps:
       # Original mod source, pinned to the commit we recreated from (at repo root, as the Geode action expects)
@@ -39,7 +51,7 @@ jobs:
       # Retarget mod.json to GD 2.2091 / Geode 6.1.0
       - name: Retarget mod.json
         run: |
-          python3 - <<'EOF'
+          $(command -v python3 || command -v python) - <<'EOF'
           import json, collections
           p = "mod.json"
           d = json.loads(open(p, encoding="utf-8-sig").read(), object_pairs_hook=collections.OrderedDict)
@@ -54,6 +66,7 @@ jobs:
         with:
           target: ${{ matrix.config.target }}
           combine: true
+          build-config: ${{ matrix.config.build-config }}
 
   package:
     name: Package builds
@@ -66,5 +79,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Android Build Output
+          name: Build Output
           path: ${{ steps.build.outputs.build-output }}
